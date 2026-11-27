@@ -22,8 +22,6 @@ public class Main {
                     left.add(Long.parseLong(split[0].trim()));
                     right.add(Long.parseLong(split[1].trim()));
                 });
-
-
     }
 
     public static void main(String[] args) {
