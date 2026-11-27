@@ -1,10 +1,11 @@
 package year_2024.day15;
 
-import common.InputParser;
+import common.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static common.Direction.*;
 import static year_2024.day15.PartOneRobot.BOX;
 import static year_2024.day15.PartTwoRobot.BOX_LEFT_HALF;
 import static year_2024.day15.PartTwoRobot.BOX_RIGHT_HALF;
@@ -29,8 +30,17 @@ public class Main {
         i++;
         map = rawMap.toArray(char[][]::new);
         map2 = convertToPart2Map();
+
         for (; i < rawInput.size(); i++) {
-            instructions.add(rawInput.get(i).chars().mapToObj(c -> Direction.getDirectionByCharacter((char) c)).toArray(Direction[]::new));
+            instructions.add(rawInput.get(i).chars()
+                .mapToObj(c -> switch (c) {
+                  case '^' -> UP;
+                  case '>' -> RIGHT;
+                  case 'v' -> DOWN;
+                  case '<' -> LEFT;
+                  default -> null;
+                })
+                .toArray(Direction[]::new));
         }
     }
 

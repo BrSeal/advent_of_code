@@ -1,5 +1,7 @@
 package year_2024.day15;
 
+import common.Direction;
+
 abstract class Robot {
     static final char EMPTY = '.';
     static final char ROBOT = '@';
