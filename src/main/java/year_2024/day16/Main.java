@@ -1,177 +1,113 @@
 package year_2024.day16;
 
-import common.InputParser;
-import common.Point;
+import common.*;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class Main {
 
-    private static final String RESOURCE_PATH = "src/main/resources/2024/16.txt";
+  private static final String RESOURCE_PATH = "src/main/resources/2024/16.txt";
 
-    static final int WALL = -2;
+  static final char WALL = '#';
+  static final char START = 'S';
+  static final char FINISH = 'E';
 
-    private static final int ROTATE_COST = 1000;
-    private static final int STEP_COST = 1;
+  private static final Direction STARTING_DIRECTION = Direction.RIGHT;
+  private static final int TURN_COST = 1000;
+  private static final int STEP_COST = 1;
 
-    private static final int[][] map = InputParser.parseToList(RESOURCE_PATH, str -> str.chars()
-                    .map(ch -> ((char) ch) == '#' ? WALL : Integer.MAX_VALUE).toArray())
-            .toArray(int[][]::new);
+  private final CellInfo[][] map;
 
-    private static final List<Set<Point>> minPaths = new ArrayList<>();
+  private CellInfo start;
+  private CellInfo finish;
 
-    private static int minScore;
+  private Main() {
+    var input = InputParser.parseToList(RESOURCE_PATH, String::toCharArray);
 
+    map = new CellInfo[input.size()][input.getFirst().length];
 
-    public static void main(String[] args) {
-        System.out.println(solve());
-        System.out.println(solve2());
-        printMap();
-    }
+    for (int i = 0; i < map.length; i++) {
+      for (int j = 0; j < map[0].length; j++) {
+        CellInfo cellInfo = new CellInfo(i, j, input.get(i)[j] == WALL);
 
-    private static int solve() {
-        goRight(map.length - 2, 1, 0);
-        minScore = map[1][map[1].length - 2];
-        return minScore;
-    }
-
-    private static void goLeft(int x, int y, int score) {
-        if (!processCell(x, y, score)) {
-            return;
+        if (input.get(i)[j] == START) {
+          start = cellInfo;
+        } else if (input.get(i)[j] == FINISH) {
+          finish = cellInfo;
         }
 
-        goUp(x - 1, y, score + ROTATE_COST + STEP_COST);
-        goDown(x + 1, y, score + ROTATE_COST + STEP_COST);
-        goLeft(x, y - 1, score + STEP_COST);
+        map[i][j] = cellInfo;
+      }
     }
+  }
 
-    private static void goRight(int x, int y, int score) {
-        if (!processCell(x, y, score)) {
-            return;
+  public static void main(String[] args) {
+    Main solution = new Main();
+
+    solution.calcDistances();
+
+
+    System.out.println(solution.solve());
+    System.out.println(solution.solve2());
+  }
+
+  private void calcDistances() {
+    var queue = new ArrayDeque<Triple<CellInfo, Direction, Integer>>();
+
+    queue.add(new Triple<>(start, Direction.RIGHT, 0));
+
+    while (!queue.isEmpty()) {
+      var data = queue.poll();
+      CellInfo cell = data.first();
+      Direction direction = data.second();
+      int pathCost = data.third();
+
+      if(cell.isWall) {
+        continue;
+      }
+
+      if(cell.pathCost < pathCost) {
+        continue;
+      }
+
+      cell.pathCost = pathCost;
+      cell.reachedFrom.add(direction.opposite());
+
+      // из финиша никуда идти не надо
+      if(cell == finish) {
+        continue;
+      }
+
+      for(var nextDirection : Direction.values()) {
+        // назад идти не надо
+        if(nextDirection == direction.opposite()) {
+          continue;
         }
 
-        goUp(x - 1, y, score + ROTATE_COST + STEP_COST);
-        goDown(x + 1, y, score + ROTATE_COST + STEP_COST);
-        goRight(x, y + 1, score + STEP_COST);
-    }
+        var nextCell = adjacentCellTo(cell, nextDirection);
 
-    private static void goUp(int x, int y, int score) {
-        if (!processCell(x, y, score)) {
-            return;
+        if(nextCell.isWall) {
+          continue;
         }
 
-        goLeft(x, y - 1, score + ROTATE_COST + STEP_COST);
-        goRight(x, y + 1, score + ROTATE_COST + STEP_COST);
-        goUp(x - 1, y, score + STEP_COST);
-    }
-
-    private static void goDown(int x, int y, int score) {
-        if (!processCell(x, y, score)) {
-            return;
+        if(nextDirection == direction) {
+          queue.add(new Triple<>(nextCell, nextDirection, cell.pathCost + STEP_COST));
+        } else {
+          queue.add(new Triple<>(nextCell, nextDirection, cell.pathCost + TURN_COST + STEP_COST));
         }
-
-        goLeft(x, y - 1, score + ROTATE_COST + STEP_COST);
-        goRight(x, y + 1, score + ROTATE_COST + STEP_COST);
-        goDown(x + 1, y, score + STEP_COST);
-
+      }
     }
+  }
 
-    private static boolean processCell(int x, int y, int score) {
-        if (map[x][y] == WALL || map[x][y] <= score) {
-            return false;
-        }
+  private CellInfo adjacentCellTo(CellInfo from, Direction direction) {
+    return map[from.x + direction.dX][from.y + direction.dY];
+  }
 
-        map[x][y] = score;
+  private int solve() {
+    return map[finish.x][finish.y].pathCost;
+  }
 
-        return true;
-    }
-
-    private static long solve2() {
-        searchMinPathsRight(map.length - 2, 1, 0, new LinkedHashSet<>());
-        return minPaths.stream()
-                .flatMap(Collection::stream)
-                .distinct().count();
-    }
-
-    private static void searchMinPathsLeft(int x, int y, int currentScore, Set<Point> currentPath) {
-        if (processAndFinish(x, y, currentScore, currentPath)) {
-            return;
-        }
-
-        searchMinPathsUp(x - 1, y, currentScore  + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsDown(x + 1, y, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsLeft(x, y - 1, currentScore + STEP_COST, new LinkedHashSet<>(currentPath));
-    }
-
-    private static void searchMinPathsRight(int x, int y, int currentScore, Set<Point> currentPath) {
-        if (processAndFinish(x, y, currentScore, currentPath)) {
-            return;
-        }
-
-        searchMinPathsUp(x - 1, y, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsDown(x + 1, y, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsRight(x, y + 1, currentScore + STEP_COST, new LinkedHashSet<>(currentPath));
-    }
-
-    private static void searchMinPathsUp(int x, int y, int currentScore, Set<Point> currentPath) {
-        if (processAndFinish(x, y, currentScore, currentPath)) {
-            return;
-        }
-
-        searchMinPathsRight(x, y + 1, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsLeft(x, y - 1, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsUp(x - 1, y, currentScore + STEP_COST, new LinkedHashSet<>(currentPath));
-    }
-
-    private static void searchMinPathsDown(int x, int y, int currentScore, Set<Point> currentPath) {
-        if (processAndFinish(x, y, currentScore, currentPath)) {
-            return;
-        }
-
-        searchMinPathsRight(x, y + 1, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsLeft(x, y - 1, currentScore + STEP_COST + ROTATE_COST, new LinkedHashSet<>(currentPath));
-        searchMinPathsDown(x + 1, y, currentScore + STEP_COST, new LinkedHashSet<>(currentPath));
-    }
-
-    private static boolean processAndFinish(int x, int y, int currentScore, Set<Point> currentPath) {
-        if (currentScore > minScore ||
-            map[x][y] == WALL ||
-            map[x][y] > minScore ||
-            (map[x][y] == minScore && (x != 1 || y != map[1].length - 2)) ||
-            !currentPath.add(new Point(x, y))
-        ) {
-            return true;
-        }
-
-        if (x == 1 && y == map[1].length - 2) {
-            minPaths.add(currentPath);
-            System.out.println(currentScore);
-            System.out.println(currentPath.size());
-            System.out.println();
-            return true;
-        }
-
-        return false;
-    }
-
-    private static void printMap() {
-        Set<Point> points = minPaths.stream()
-                .flatMap(Collection::stream)
-                .collect(Collectors.toSet());
-
-        for (int x = 0; x < map.length; x++) {
-            for (int y = 0; y < map[x].length; y++) {
-                if (map[x][y] == WALL) {
-                    System.out.print("|");
-                } else if (points.contains(new Point(x, y))) {
-                    System.out.print("o");
-                } else {
-                    System.out.print(" ");
-                }
-            }
-            System.out.println();
-        }
-        System.out.println();
-    }
+  private int solve2() {
+    return 0;
+  }
 }
