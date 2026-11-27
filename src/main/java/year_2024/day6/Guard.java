@@ -1,13 +1,7 @@
 package year_2024.day6;
 
-import lombok.Getter;
-import lombok.Setter;
-
-
 import static year_2024.day6.Direction.*;
 
-@Getter
-@Setter
 class Guard {
     private static final int ALL_DIRECTIONS = 1 + 2 + 4 + 8;
 
@@ -38,11 +32,11 @@ class Guard {
 
     protected void move() {
         markCurrentSpotAsVisited();
-        if (map[x + direction.getDx()][y + direction.getDy()] == OBSTACLE) {
+        if (map[x + direction.dx][y + direction.dy] == OBSTACLE) {
             turnRight();
         } else {
-            x += direction.getDx();
-            y += direction.getDy();
+            x += direction.dx;
+            y += direction.dy;
         }
         isCycled();
     }
@@ -51,15 +45,15 @@ class Guard {
         if (map[x][y] == 0) {
             count++;
         }
-        map[x][y] = ALL_DIRECTIONS & (direction.getMarker() + map[x][y]);
+        map[x][y] = ALL_DIRECTIONS & (direction.marker + map[x][y]);
     }
 
     private void isCycled() {
         if(
-                (direction == UP && (map[x][y] & UP.getMarker()) == UP.getMarker()) ||
-                (direction == RIGHT && (map[x][y] & RIGHT.getMarker()) == RIGHT.getMarker()) ||
-                (direction == DOWN && (map[x][y] & DOWN.getMarker()) == DOWN.getMarker()) ||
-                (direction == LEFT && (map[x][y] & LEFT.getMarker()) == LEFT.getMarker())
+                (direction == UP && (map[x][y] & UP.marker) == UP.marker) ||
+                (direction == RIGHT && (map[x][y] & RIGHT.marker) == RIGHT.marker) ||
+                (direction == DOWN && (map[x][y] & DOWN.marker) == DOWN.marker) ||
+                (direction == LEFT && (map[x][y] & LEFT.marker) == LEFT.marker)
         ){
             throw new IllegalStateException("cycled");
         }
