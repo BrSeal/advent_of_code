@@ -1,5 +1,7 @@
 package year_2024.day15;
 
+import common.Direction;
+
 public class PartOneRobot extends Robot {
     static final char BOX = 'O';
 
