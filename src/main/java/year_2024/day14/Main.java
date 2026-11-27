@@ -42,14 +42,14 @@ public class Main {
     private static long solve(int seconds) {
         long[] safetyFactors = new long[4];
         for (Robot robot : input) {
-            Point position = robot.getPosition();
+            Point position = robot.position();
 
-            int finalX = (position.x() + seconds * robot.dX) % WIDTH;
+            int finalX = (position.x() + seconds * robot.dX()) % WIDTH;
             if (finalX < 0) {
                 finalX += WIDTH;
             }
 
-            int finalY = (position.y() + seconds * robot.dY) % HEIGHT;
+            int finalY = (position.y() + seconds * robot.dY()) % HEIGHT;
             if (finalY < 0) {
                 finalY += HEIGHT;
             }
