@@ -43,12 +43,14 @@ public class Main {
 
   public static void main(String[] args) {
     Main solution = new Main();
-
     solution.calcDistances();
-
-
+    solution.start.reachedFrom.clear();
     System.out.println(solution.solve());
     System.out.println(solution.solve2());
+  }
+
+  private int solve() {
+    return map[finish.x][finish.y].pathCost;
   }
 
   private void calcDistances() {
@@ -99,15 +101,46 @@ public class Main {
     }
   }
 
+  // реализовать поиск пути на графе где у каждой ячейки есть 4 ячейки, смотрящие в разные стороны и переход между которыми стоит 1000
+  private int solve2() {
+    for(var d : finish.reachedFrom) {
+      if (adjacentCellTo(finish, d).pathCost > finish.pathCost - STEP_COST) {
+        finish.reachedFrom.remove(d);
+      }
+    }
+    return countPathTiles();
+  }
+
+  private int countPathTiles() {
+    HashSet<CellInfo> pathCells = new HashSet<>();
+
+    var queue = new ArrayDeque<CellInfo>();
+    queue.add(finish);
+
+    while (!queue.isEmpty()) {
+      var cell = queue.pop();
+
+      if(pathCells.add(cell)){
+        for(var direction : cell.reachedFrom) {
+          queue.add(adjacentCellTo(cell, direction));
+        }
+      }
+    }
+    printPaths(pathCells);
+    return pathCells.size();
+  }
+
   private CellInfo adjacentCellTo(CellInfo from, Direction direction) {
     return map[from.x + direction.dX][from.y + direction.dY];
   }
 
-  private int solve() {
-    return map[finish.x][finish.y].pathCost;
+  private void printPaths(HashSet<CellInfo> pathCells){
+    for(var r : map){
+      for (var c : r){
+        System.out.print( pathCells.contains(c) ? "O" : c.isWall ? "#" : ".");
+      }
+      System.out.println();
+    }
   }
 
-  private int solve2() {
-    return 0;
-  }
 }
