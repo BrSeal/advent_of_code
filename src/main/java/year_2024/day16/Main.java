@@ -70,7 +70,7 @@ class Main {
 
       int pathCost = context.pathCost();
 
-      CellInfo cell = getCell(x,y,direction);
+      CellInfo cell = getCell(x, y, direction);
 
       if (cell.isWall) {
         continue;
@@ -82,9 +82,9 @@ class Main {
 
       cell.pathCost = pathCost;
 
-      queue.add(new DequeContext(x + direction.dX, y+ direction.dY, direction, pathCost + STEP_COST));
+      queue.add(new DequeContext(x + direction.dX, y + direction.dY, direction, pathCost + STEP_COST));
       for (var otherDirection : Direction.values()) {
-        if(otherDirection == direction) continue;
+        if (otherDirection == direction) continue;
         queue.add(new DequeContext(x, y, otherDirection, pathCost + TURN_COST));
       }
     }
@@ -94,40 +94,58 @@ class Main {
     return minPathCost(finishX, finishY);
   }
 
+  private int solve2() {
+    return getAllPathCells().size();
+  }
+
+  private HashSet<Pair<Integer, Integer>> getAllPathCells() {
+    HashSet<Pair<Integer, Integer>> pathCells = new HashSet<>();
+
+    Queue<DequeContext> queue = new ArrayDeque<>();
+
+    int finishCellMinCost = minPathCost(finishX, finishY);
+    for (Direction d : Direction.values()) {
+      queue.add(new DequeContext(finishX, finishY, d, finishCellMinCost));
+    }
+
+    while (!queue.isEmpty()) {
+      DequeContext context = queue.poll();
+      int x = context.x();
+      int y = context.y();
+      Direction d = context.direction();
+      int pathCost = context.pathCost();
+
+      pathCells.add(new Pair<>(x, y));
+      //check all verticals (turns)
+      for (Direction direction : Direction.values()) {
+        int verticalNeighbourPathCost = getCell(x, y, direction).pathCost;
+        if (verticalNeighbourPathCost == pathCost - TURN_COST) {
+          queue.add(new DequeContext(x, y, direction, verticalNeighbourPathCost));
+        }
+      }
+
+      //check horizontal (step) no need for cycle because horizontally we can move only in one direction
+      int horizontalNeighbourPathCost = getCell(x - d.dX, y- d.dY, d).pathCost;
+      if(horizontalNeighbourPathCost == pathCost - STEP_COST) {
+        queue.add(new DequeContext(x - d.dX, y- d.dY, d, horizontalNeighbourPathCost));
+      }
+    }
+
+    return pathCells;
+  }
+
+
   private int minPathCost(int x, int y) {
     int min = Integer.MAX_VALUE;
 
-    for(var cell : map[x][y]){
+    for (var cell : map[x][y]) {
       min = min(min, cell.pathCost);
     }
 
     return min;
   }
 
-
-  // реализовать поиск пути на графе где у каждой ячейки есть 4 ячейки, смотрящие в разные
-  // стороны и переход между которыми стоит 1000
-  private int solve2() {
-    return 0;
-  }
-
-  private CellInfo getCell(int x, int y, Direction direction){
+  private CellInfo getCell(int x, int y, Direction direction) {
     return map[x][y][direction.ordinal()];
-  }
-
-  private void printPaths(HashSet<CellInfo> pathCells) {
-    for (var r : map) {
-      for (var c : r) {
-        boolean isWallCell = false;
-        boolean isPathCell = false;
-        for(var cell : c){
-          if(cell.isWall) isWallCell = true;
-          if(pathCells.contains(cell)) isPathCell = true;
-        }
-
-        System.out.print(isPathCell ? "O" : isWallCell ? "#" : ".");
-      }
-      System.out.println();
-    }
   }
 }
