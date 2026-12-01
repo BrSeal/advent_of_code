@@ -1,9 +1,9 @@
 package year_2024.day14;
 
-import common.Point;
+import common.Pair;
 
 record Robot (
-    Point position,
+    Pair<Integer, Integer> position,
     int dX,
     int dY){
 }

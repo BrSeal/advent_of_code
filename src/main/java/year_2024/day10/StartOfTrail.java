@@ -1,13 +1,13 @@
 package year_2024.day10;
 
-import common.Point;
+import common.Pair;
 
 class StartOfTrail {
-    Point coordinates;
+    Pair<Integer, Integer> coordinates;
     int rating;
 
     protected StartOfTrail(int x, int y, int rating) {
-        this.coordinates = new Point(x, y);
+        this.coordinates = new Pair<>(x, y);
         this.rating = rating;
     }
 

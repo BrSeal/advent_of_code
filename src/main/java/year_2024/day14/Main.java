@@ -1,7 +1,6 @@
 package year_2024.day14;
 
-import common.InputParser;
-import common.Point;
+import common.*;
 
 import java.util.Arrays;
 import java.util.List;
@@ -31,7 +30,7 @@ public class Main {
                 .mapToInt(Integer::parseInt)
                 .toArray();
 
-        return new Robot(new Point(split[0], split[1]), split[2], split[3]);
+        return new Robot(new Pair<>(split[0], split[1]), split[2], split[3]);
     });
 
     public static void main(String[] args) {
@@ -42,14 +41,14 @@ public class Main {
     private static long solve(int seconds) {
         long[] safetyFactors = new long[4];
         for (Robot robot : input) {
-            Point position = robot.position();
+            Pair<Integer, Integer> position = robot.position();
 
-            int finalX = (position.x() + seconds * robot.dX()) % WIDTH;
+            int finalX = (position.first() + seconds * robot.dX()) % WIDTH;
             if (finalX < 0) {
                 finalX += WIDTH;
             }
 
-            int finalY = (position.y() + seconds * robot.dY()) % HEIGHT;
+            int finalY = (position.second() + seconds * robot.dY()) % HEIGHT;
             if (finalY < 0) {
                 finalY += HEIGHT;
             }
