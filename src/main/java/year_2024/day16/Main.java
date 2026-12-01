@@ -1,10 +1,12 @@
 package year_2024.day16;
 
+import static java.lang.Math.min;
+
 import common.*;
 
 import java.util.*;
 
-public class Main {
+class Main {
 
   private static final String RESOURCE_PATH = "src/main/resources/2024/16.txt";
 
@@ -12,31 +14,37 @@ public class Main {
   static final char START = 'S';
   static final char FINISH = 'E';
 
-  private static final Direction STARTING_DIRECTION = Direction.RIGHT;
   private static final int TURN_COST = 1000;
   private static final int STEP_COST = 1;
 
-  private final CellInfo[][] map;
+  // each cell has 4 layers for any direction
+  private final CellInfo[][][] map;
 
-  private CellInfo start;
-  private CellInfo finish;
+  private int startX;
+  private int startY;
+  private int finishX;
+  private int finishY;
 
   private Main() {
     var input = InputParser.parseToList(RESOURCE_PATH, String::toCharArray);
 
-    map = new CellInfo[input.size()][input.getFirst().length];
+    map = new CellInfo[input.size()][input.getFirst().length][Direction.values().length];
 
-    for (int i = 0; i < map.length; i++) {
-      for (int j = 0; j < map[0].length; j++) {
-        CellInfo cellInfo = new CellInfo(i, j, input.get(i)[j] == WALL);
+    for (int x = 0; x < map.length; x++) {
+      for (int y = 0; y < map[0].length; y++) {
+        for (Direction d : Direction.values()) {
+          CellInfo cellInfo = new CellInfo(input.get(x)[y] == WALL);
 
-        if (input.get(i)[j] == START) {
-          start = cellInfo;
-        } else if (input.get(i)[j] == FINISH) {
-          finish = cellInfo;
+          if (input.get(x)[y] == START) {
+            startX = x;
+            startY = y;
+          } else if (input.get(x)[y] == FINISH) {
+            finishX = x;
+            finishY = y;
+          }
+
+          map[x][y][d.ordinal()] = cellInfo;
         }
-
-        map[i][j] = cellInfo;
       }
     }
   }
@@ -44,103 +52,82 @@ public class Main {
   public static void main(String[] args) {
     Main solution = new Main();
     solution.calcDistances();
-    solution.start.reachedFrom.clear();
+
     System.out.println(solution.solve());
     System.out.println(solution.solve2());
   }
 
-  private int solve() {
-    return map[finish.x][finish.y].pathCost;
-  }
-
   private void calcDistances() {
-    var queue = new ArrayDeque<Triple<CellInfo, Direction, Integer>>();
+    ArrayDeque<DequeContext> queue = new ArrayDeque<>();
 
-    queue.add(new Triple<>(start, Direction.RIGHT, 0));
+    queue.add(new DequeContext(startX, startY, Direction.RIGHT, 0));
 
     while (!queue.isEmpty()) {
-      var data = queue.poll();
-      CellInfo cell = data.first();
-      Direction direction = data.second();
-      int pathCost = data.third();
+      var context = queue.poll();
+      int x = context.x();
+      int y = context.y();
+      Direction direction = context.direction();
 
-      if(cell.isWall) {
+      int pathCost = context.pathCost();
+
+      CellInfo cell = getCell(x,y,direction);
+
+      if (cell.isWall) {
         continue;
       }
 
-      if(cell.pathCost < pathCost) {
+      if (cell.pathCost < pathCost) {
         continue;
       }
 
       cell.pathCost = pathCost;
-      cell.reachedFrom.add(direction.opposite());
 
-      // из финиша никуда идти не надо
-      if(cell == finish) {
-        continue;
-      }
-
-      for(var nextDirection : Direction.values()) {
-        // назад идти не надо
-        if(nextDirection == direction.opposite()) {
-          continue;
-        }
-
-        var nextCell = adjacentCellTo(cell, nextDirection);
-
-        if(nextCell.isWall) {
-          continue;
-        }
-
-        if(nextDirection == direction) {
-          queue.add(new Triple<>(nextCell, nextDirection, cell.pathCost + STEP_COST));
-        } else {
-          queue.add(new Triple<>(nextCell, nextDirection, cell.pathCost + TURN_COST + STEP_COST));
-        }
+      queue.add(new DequeContext(x + direction.dX, y+ direction.dY, direction, pathCost + STEP_COST));
+      for (var otherDirection : Direction.values()) {
+        if(otherDirection == direction) continue;
+        queue.add(new DequeContext(x, y, otherDirection, pathCost + TURN_COST));
       }
     }
   }
 
-  // реализовать поиск пути на графе где у каждой ячейки есть 4 ячейки, смотрящие в разные стороны и переход между которыми стоит 1000
+  private int solve() {
+    return minPathCost(finishX, finishY);
+  }
+
+  private int minPathCost(int x, int y) {
+    int min = Integer.MAX_VALUE;
+
+    for(var cell : map[x][y]){
+      min = min(min, cell.pathCost);
+    }
+
+    return min;
+  }
+
+
+  // реализовать поиск пути на графе где у каждой ячейки есть 4 ячейки, смотрящие в разные
+  // стороны и переход между которыми стоит 1000
   private int solve2() {
-    for(var d : finish.reachedFrom) {
-      if (adjacentCellTo(finish, d).pathCost > finish.pathCost - STEP_COST) {
-        finish.reachedFrom.remove(d);
-      }
-    }
-    return countPathTiles();
+    return 0;
   }
 
-  private int countPathTiles() {
-    HashSet<CellInfo> pathCells = new HashSet<>();
+  private CellInfo getCell(int x, int y, Direction direction){
+    return map[x][y][direction.ordinal()];
+  }
 
-    var queue = new ArrayDeque<CellInfo>();
-    queue.add(finish);
-
-    while (!queue.isEmpty()) {
-      var cell = queue.pop();
-
-      if(pathCells.add(cell)){
-        for(var direction : cell.reachedFrom) {
-          queue.add(adjacentCellTo(cell, direction));
+  private void printPaths(HashSet<CellInfo> pathCells) {
+    for (var r : map) {
+      for (var c : r) {
+        boolean isWallCell = false;
+        boolean isPathCell = false;
+        for(var cell : c){
+          if(cell.isWall) isWallCell = true;
+          if(pathCells.contains(cell)) isPathCell = true;
         }
-      }
-    }
-    printPaths(pathCells);
-    return pathCells.size();
-  }
 
-  private CellInfo adjacentCellTo(CellInfo from, Direction direction) {
-    return map[from.x + direction.dX][from.y + direction.dY];
-  }
-
-  private void printPaths(HashSet<CellInfo> pathCells){
-    for(var r : map){
-      for (var c : r){
-        System.out.print( pathCells.contains(c) ? "O" : c.isWall ? "#" : ".");
+        System.out.print(isPathCell ? "O" : isWallCell ? "#" : ".");
       }
       System.out.println();
     }
   }
-
 }
