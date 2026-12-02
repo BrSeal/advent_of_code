@@ -18,10 +18,13 @@ public class Main {
     dinstances  = new HashMap<>();
 
     for(int i = 0; i < PATH_CHUNK.length; i++) {
+      HashMap<Character,Integer> dist = new HashMap<>();
+
       for (int j = 0;  j < PATH_CHUNK.length; j++) {
-        Map<Character,Integer> current = dinstances.putIfAbsent(PATH_CHUNK[i], new HashMap<>());
-        current.put(PATH_CHUNK[j], i+j);
+        dist.put(PATH_CHUNK[(j+i +1)%PATH_CHUNK.length], j+1);
       }
+
+      dinstances.put(PATH_CHUNK[i], dist);
     }
   }
 
@@ -33,7 +36,14 @@ public class Main {
   }
 
   private long solve() {
-    return 0;
+    long distance = 0;
+
+    char currentPosition = 'r';
+    for(char waypoint : waypoints.toCharArray()){
+      distance += dinstances.get(currentPosition).get(waypoint);
+      currentPosition = waypoint;
+    }
+    return distance;
   }
 
   private long solve2() {
