@@ -17,12 +17,13 @@ public class Main {
     Main solution = new Main();
 
     System.out.println(solution.solve());
+    System.out.println(solution.solve2());
   }
 
-  private int solve(){
+  private int solve() {
     int instructionsCount = 0;
 
-    for(String barcode : barcodes) {
+    for (String barcode : barcodes) {
       int minPeriod = findMinPeriod(barcode);
       instructionsCount += minPeriod;
     }
@@ -30,9 +31,19 @@ public class Main {
     return instructionsCount;
   }
 
+  private int solve2() {
+    StringBuilder epicBarcode = new StringBuilder();
+
+    for (String barcode : barcodes) {
+      epicBarcode.append(barcode);
+    }
+
+    return findMinPeriod(epicBarcode.toString());
+  }
+
   private int findMinPeriod(String barcode) {
     for (int period = 1; period < barcode.length(); period++) {
-      if(canBePrintedWithPeriodOf(barcode, period)){
+      if (canBePrintedWithPeriodOf(barcode, period)) {
         return period;
       }
     }
@@ -61,10 +72,10 @@ public class Main {
       char seen = WILDCARD;
       for (String chunk : chunks) {
         char current = i < chunk.length() ? chunk.charAt(i) : WILDCARD;
-        if(current != WILDCARD){
-          if(seen == WILDCARD) {
+        if (current != WILDCARD) {
+          if (seen == WILDCARD) {
             seen = current;
-          } else if (seen != current){
+          } else if (seen != current) {
             return false;
           }
         }
@@ -72,6 +83,4 @@ public class Main {
     }
     return true;
   }
-
-
 }
