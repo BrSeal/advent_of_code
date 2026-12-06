@@ -26,7 +26,6 @@ public class Main {
     String rawInput = InputParser.parse(RESOURCE_PATH);
 
     String[] rawButtons = rawInput.substring(1, rawInput.length() - 1).split("] \\[");
-    //[oct] [1->9] [9] [/3] [0->5] [*9] [bksp] [*7] [4]
     for (String rawAction : rawButtons) {
       Matcher matcher = DIGIT_PATTERN.matcher(rawAction);
       if(matcher.matches()) {
@@ -115,7 +114,37 @@ public class Main {
     return variants.stream().mapToInt(it -> it).sum();
   }
 
-  private int solve2() {
-    return 0;
+  private long solve2() {
+    Set<Integer> allPossibleIntegers = new HashSet<>();
+
+    Queue<Integer> queue = new ArrayDeque<>();
+
+    queue.add(INITIAL_INPUT);
+
+    while (!queue.isEmpty()) {
+      int current = queue.poll();
+
+      allPossibleIntegers.add(current);
+
+      for(var button : buttons) {
+        int next = button.apply(current);
+
+        if(next == current) {
+          continue;
+        }
+
+        if(allPossibleIntegers.contains(next)) {
+          continue;
+        }
+
+        if(next > 9999) {
+          continue;
+        }
+
+        queue.add(next);
+      }
+    }
+
+    return allPossibleIntegers.stream().mapToLong(it-> it).sum();
   }
 }
